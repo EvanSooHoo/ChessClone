@@ -1,0 +1,111 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Maia inference runtime</title>
+  <script>
+    function send(data) {
+      if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(data));
+    }
+    window.addEventListener('error', function (event) {
+      send({ type: 'error', message: event.message || 'Maia runtime failed to load.' });
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      var reason = event.reason;
+      send({ type: 'error', message: reason && reason.message ? reason.message : String(reason) });
+    });
+  </script>
+  <script src="./ort.wasm.min.js"></script>
+</head>
+<body>
+  <script>
+    (function () {
+      var base = new URL('.', window.location.href).href;
+      var sessionPromise = null;
+      if (window.ort) {
+        ort.env.wasm.wasmPaths = base;
+        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.proxy = false;
+      }
+
+      function loadModelBytes() {
+        return new Promise(function (resolve, reject) {
+          var request = new XMLHttpRequest();
+          request.open('GET', new URL('model.onnx', base).href, true);
+          request.responseType = 'arraybuffer';
+          request.onload = function () {
+            if (request.status === 0 || (request.status >= 200 && request.status < 300)) {
+              if (request.response && request.response.byteLength) {
+                resolve(new Uint8Array(request.response));
+              } else {
+                reject(new Error('The bundled Maia model file is empty or unreadable.'));
+              }
+            } else {
+              reject(new Error('Could not read the bundled Maia model (HTTP ' + request.status + ').'));
+            }
+          };
+          request.onerror = function () {
+            reject(new Error('Could not read the bundled Maia model from app storage.'));
+          };
+          request.onabort = function () {
+            reject(new Error('Reading the bundled Maia model was interrupted.'));
+          };
+          request.send();
+        });
+      }
+      function getSession() {
+        if (!window.ort) return Promise.reject(new Error('ONNX Runtime Web did not load.'));
+        if (!sessionPromise) {
+          sessionPromise = loadModelBytes().then(function (bytes) {
+            return ort.InferenceSession.create(bytes, {
+              executionProviders: ['wasm'],
+              graphOptimizationLevel: 'disabled'
+            });
+          }).catch(function (error) {
+            sessionPromise = null;
+            throw error;
+          });
+        }
+        return sessionPromise;
+      }
+
+      function sampleMove(moves, logits) {
+        if (!moves.length) throw new Error('Maia has no legal moves.');
+        var scores = moves.map(function (move) { return Number(logits[move.index]); });
+        if (scores.some(function (score) { return !Number.isFinite(score); })) {
+          throw new Error('Maia returned invalid move probabilities.');
+        }
+        var maximum = Math.max.apply(null, scores);
+        var weights = scores.map(function (score) { return Math.exp(score - maximum); });
+        var target = Math.random() * weights.reduce(function (sum, weight) { return sum + weight; }, 0);
+        for (var i = 0; i < moves.length; i += 1) {
+          target -= weights[i];
+          if (target < 0) return moves[i].uci;
+        }
+        return moves[moves.length - 1].uci;
+      }
+
+      window.__maiaRun = async function (request) {
+        try {
+          var session = await getSession();
+          var output = await session.run({
+            tokens: new ort.Tensor('float32', Float32Array.from(request.tokens), [1, 64, 12]),
+            elo_self: new ort.Tensor('float32', Float32Array.of(request.elo), [1]),
+            elo_oppo: new ort.Tensor('float32', Float32Array.of(request.elo), [1])
+          });
+          if (!output.logits_move || !output.logits_move.data) {
+            throw new Error('Maia did not return move probabilities.');
+          }
+          send({ type: 'result', requestId: request.requestId, uci: sampleMove(request.moves, output.logits_move.data) });
+        } catch (error) {
+          send({ type: 'error', requestId: request.requestId, message: error && error.message ? error.message : String(error) });
+        }
+      };
+
+      if (window.ort) send({ type: 'loaded' });
+      else send({ type: 'error', message: 'The bundled ONNX Runtime Web file could not be loaded.' });
+    })();
+  </script>
+</body>
+</html>
