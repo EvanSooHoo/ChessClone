@@ -1,0 +1,16 @@
+node_modules/
+**/node_modules/
+.expo/
+**/.expo/
+dist/
+**/dist/
+.idea/
+**/.idea/
+.gradle/
+**/.gradle/
+**/build/
+**/.cxx/
+**/local.properties
+*.swp
+**/debug.keystore
+x/
