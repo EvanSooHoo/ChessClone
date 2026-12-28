@@ -4,6 +4,17 @@ apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
 def projectRoot = rootDir.getAbsoluteFile().getParentFile().getAbsolutePath()
+def generatedStockfishAssets = new File(buildDir, "generated/stockfishAssets")
+tasks.register("copyStockfishRuntime", Copy) {
+    from(new File(projectRoot, "node_modules/stockfish/bin")) {
+        include "stockfish-19-lite-single.js", "stockfish-19-lite-single.wasm"
+    }
+    from(new File(projectRoot, "node_modules/stockfish/Copying.txt")) {
+        rename { "Stockfish-Copying.txt" }
+    }
+    into(generatedStockfishAssets)
+}
+tasks.named("preBuild").configure { dependsOn("copyStockfishRuntime") }
 
 /**
  * This is the configuration block to customize your React Native app.
@@ -56,11 +67,21 @@ android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
+    sourceSets.main.assets.srcDir(generatedStockfishAssets)
 
-    // Relocate CMake/Ninja staging files to a shorter path.
-    externalNativeBuild {
-        cmake {
-            buildStagingDirectory "C:/tmp/chess-cmake"
+    if (System.getProperty("os.name").startsWith("Windows")) {
+        externalNativeBuild {
+            cmake {
+                buildStagingDirectory "C:/tmp/chess-cmake"
+            }
+        }
+        defaultConfig {
+            externalNativeBuild {
+                cmake {
+                    // Hash long React Native codegen object paths before Ninja hits MAX_PATH.
+                    arguments "-DCMAKE_OBJECT_PATH_MAX=200"
+                }
+            }
         }
     }
 
@@ -133,6 +154,9 @@ dependencies {
     // onnxruntime-react-native @generated begin onnxruntime-react-native - expo prebuild (DO NOT MODIFY) sync-ec94e2a0d49f04b1bbc51ec3f57c45710b04aad8
     implementation project(':onnxruntime-react-native')
     // onnxruntime-react-native @generated end onnxruntime-react-native
+
+    // WebViewAssetLoader gives the Stockfish worker and WASM a secure app-local HTTPS origin.
+    implementation("androidx.webkit:webkit:1.18.0")
 
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")

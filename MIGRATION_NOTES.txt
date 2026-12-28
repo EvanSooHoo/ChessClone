@@ -1,0 +1,139 @@
+﻿Chess Clone: React web to Expo / React Native migration
+======================================================
+
+RUN
+---
+From ChessCloneReactNativeSlop, run:
+
+    npm start
+
+This launches Expo Go's development server. Scan its QR code with Expo Go on
+iOS or Android. npm run web opens the web preview; npm run typecheck checks
+TypeScript.
+
+PROJECT OVERVIEW
+----------------
+The original Vite/React site is in chessComAgainstAIClone. The Expo port is
+ChessCloneReactNativeSlop. It uses Expo SDK 58, React Native 0.88, React 19,
+and TypeScript 6. package.json points to Expo's AppEntry. index.ts registers
+App.tsx with Expo's registerRootComponent function.
+
+The visible game screen is native React Native UI, not the original website
+inside a browser. Maia inference is the exception: it runs in a small hidden
+WebView because the ONNX Runtime WebAssembly engine is a web runtime. The
+WebView computes moves; it is not the app's visible interface.
+
+INTERFACE AND STYLING
+---------------------
+App.tsx builds the screen from React Native components. View groups content
+(like a web div); Text displays text, which must be nested in Text components;
+Pressable handles touch in place of browser click handlers; ScrollView scrolls;
+Modal and Alert provide dialogs; StyleSheet.create defines JavaScript style
+objects in place of CSS.
+
+The board is 64 Pressable squares arranged in flex-wrapped Views. Each square
+shows a Unicode chess glyph. useWindowDimensions sizes the board to the phone.
+Tapping selects a piece, displays legal destinations, and makes a move. Other
+parts include opponent selection, turn status, move history and review, hints,
+takeback, new game, resignation, and license dialogs.
+
+Layout uses React Native Flexbox and StyleSheet, not browser CSS or DOM layout.
+Expo did not generate the visual design; the components and styles are app
+code in App.tsx.
+
+CHESS RULES AND STATE
+---------------------
+chess.js remains the rules engine. It validates moves, calculates check and
+game endings, and supplies move history. The app stores a Chess instance in
+React state. To move, it constructs a fresh instance from the current FEN,
+applies the move, and sets the new instance. Replacing the object gives React
+a new identity to render; mutating an existing object alone may not trigger a
+render.
+
+React hooks manage player color, opponent level, board orientation, selected
+square, history-review position, dialogs, saved games, hints, and Maia loading
+and errors. useMemo reconstructs the position shown during move review.
+useEffect loads saved data and schedules the computer's move. The move effect
+cleans up its timer when state changes or the screen unmounts, helping prevent
+a stale bot response from changing a newer game.
+
+Six basic opponents use a small local heuristic that scores legal moves by
+captures, checks, checkmates, and randomness. They are lightweight practice
+bots, not a strong engine or online service. Maia is available at 1100, 1500,
+and 1900 Elo.
+
+SAVED DATA
+----------
+Browser storage from the web app is unavailable in React Native. The port uses
+@react-native-async-storage/async-storage to save the move list, player color,
+opponent level, and saved games on-device. On startup it reads the record and
+replays moves into a fresh Chess instance. There is no account, server, or
+cross-device sync.
+
+MAIA 3: WEBVIEW BRIDGE AND MODEL
+-------------------------------
+The original inference flow used ONNX Runtime WebAssembly. The port bundles
+runner.html, ONNX Runtime JavaScript/WASM assets, and model.onnx. MaiaWebView.tsx
+resolves bundled assets with expo-asset, copies them into app document storage
+with expo-file-system, and opens local runner.html in react-native-webview. It
+does not fetch the model from a server.
+
+maia.ts bridges React Native and the WebView. It waits for a runtime-loaded
+message, gives each inference request an ID, injects JavaScript with encoded
+board tokens, candidate moves, and Elo, then waits for the matching result or
+error. The WebView responds through window.ReactNativeWebView.postMessage.
+Request IDs associate replies with pending requests; timeouts reject stalled
+loads or inference. App.tsx validates Maia's returned UCI move with chess.js
+before applying it.
+
+The model is about 46 MB and uses device storage and memory. The hidden runtime
+is prepared at startup. The first Maia move may take time while assets copy and
+the model initializes. See THIRD_PARTY_NOTICES.md and licenses/maia3/ for
+attribution and terms. Review the AGPL terms before distributing the app.
+
+EXPO CONFIGURATION
+------------------
+app.json sets the app identity, version, orientation, platform identifiers,
+asset patterns, plugins, and EAS project ID. metro.config.js adds ONNX, WASM,
+HTML, and TXT files as Metro assets. expo-asset locates bundled files;
+expo-file-system copies them into app storage.
+
+onnxruntime-react-native is installed, but the current Maia path uses ONNX
+Runtime Web inside WebView. The config plugin
+plugins/with-onnxruntime-android-package.js modifies generated Android Kotlin
+MainApplication to add the ONNX Runtime React Native package. expo-dev-client
+and android/ are present, but npm start runs expo start --go, the Expo Go
+workflow. Native modules that Expo Go does not include may need a development
+build.
+
+WHAT EXPO DOES
+--------------
+Expo supplies the development server, Metro bundler, Expo Go connection,
+asset tools, and app configuration/build support. React Native supplies native
+UI and device integration. React still supplies components, props, state, and
+hooks. Expo did not automatically translate or style the web app; the native
+screen, styles, storage, touch handling, and WebView bridge are project code.
+
+FILES TO EXPLORE
+----------------
+README.md                                   Setup and feature overview
+package.json                                Scripts and dependencies
+app.json                                    Expo and platform configuration
+index.ts                                    Expo root registration
+App.tsx                                     UI, state, game actions, styles
+maia.ts                                     Inference bridge and timeouts
+MaiaWebView.tsx                             Bundled assets and hidden WebView
+maia-policy.ts                              Board encoding and Maia move choice
+metro.config.js                             Metro asset extensions
+plugins/with-onnxruntime-android-package.js Android config plugin
+assets/maia/ and assets/maia-web/            Model and runtime assets
+licenses/ and THIRD_PARTY_NOTICES.md         Attribution and terms
+
+CAVEATS
+-------
+These notes describe the repository implementation; they do not claim every
+platform build was tested on a physical device. npm start launches Expo Go.
+Native module changes may require a development build. Maia WebView/WASM
+compatibility, device memory, startup time, and license terms are the main
+items to review before wider distribution.
+

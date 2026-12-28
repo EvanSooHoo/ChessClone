@@ -1,0 +1,36 @@
+{
+    "name": "chess-clone-expo",
+    "version": "1.0.0",
+    "private": true,
+    "main": "node_modules/expo/AppEntry.js",
+    "scripts": {
+        "start": "expo start --go",
+        "web": "expo start --web",
+        "typecheck": "tsc --noEmit",
+        "postinstall": "patch-package",
+        "dev": "expo start --go",
+        "android": "expo run:android",
+        "ios": "expo run:ios",
+        "android:release:apk": "cd android && gradlew.bat assembleRelease"
+    },
+    "dependencies": {
+        "@react-native-async-storage/async-storage": "2.2.0",
+        "chess.js": "1.4.0",
+        "expo": "~58.0.26",
+        "expo-asset": "^58.0.21",
+        "expo-dev-client": "~58.0.21",
+        "expo-file-system": "~58.0.14",
+        "expo-status-bar": "~3.0.9",
+        "onnxruntime-react-native": "^1.24.3",
+        "patch-package": "^8.0.1",
+        "react": "19.3.0",
+        "react-native": "0.88.1",
+        "react-native-safe-area-context": "~5.11.1",
+        "react-native-webview": "14.0.1",
+        "stockfish": "19.0.0"
+    },
+    "devDependencies": {
+        "@types/react": "~19.3.0",
+        "typescript": "~6.0.3"
+    }
+}

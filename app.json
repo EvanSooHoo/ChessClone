@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Chess Corner",
+    "slug": "chess-corner-native",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#f6f5ef"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.evansoohoo.chesscorner",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.evansoohoo.chesscorner"
+    },
+    "assetBundlePatterns": [
+      "assets/maia/*",
+      "licenses/maia3/*"
+    ],
+    "plugins": [
+      "onnxruntime-react-native",
+      "./plugins/with-onnxruntime-android-package"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "79c8593a-ad7b-4f47-9cf3-f2252553a41e"
+      }
+    },
+    "owner": "evansoohoo"
+  }
+}
