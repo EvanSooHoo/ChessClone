@@ -23,3 +23,11 @@ allprojects {
 
 apply plugin: "expo-root-project"
 apply plugin: "com.facebook.react.rootproject"
+
+tasks.register("runPixel10", Exec) {
+  group = "application"
+  description = "Install the debug APK and launch Chess Corner on the Pixel 10 AVD"
+  dependsOn(":app:assembleDebug")
+  workingDir rootDir
+  commandLine "powershell.exe", "-NoProfile", "-File", file("run-pixel.ps1").absolutePath
+}
