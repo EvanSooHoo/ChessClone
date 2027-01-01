@@ -13,7 +13,6 @@ const waiters = new Set<Waiter>();
 const requests = new Map<string, Pending>();
 
 function rejectAll(error: Error) {
-  runtimeError = error;
   for (const waiter of waiters) {
     clearTimeout(waiter.timer);
     waiter.reject(error);
@@ -35,7 +34,8 @@ export function attachMaiaWebView(view: WebViewBridge | null) {
 
 export function handleMaiaWebViewError(message: string) {
   runtimeLoaded = false;
-  rejectAll(new Error(message || 'Could not load Maia on this device.'));
+  runtimeError = new Error(message || 'Could not load Maia on this device.');
+  rejectAll(runtimeError);
 }
 
 export function handleMaiaWebViewMessage(raw: string) {

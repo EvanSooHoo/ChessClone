@@ -52,7 +52,7 @@ export function AnalysisModal({ study, onClose, onExport }: Props) {
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const generation = useRef(0);
   useEffect(() => () => { generation.current++; }, []);
   useEffect(() => {

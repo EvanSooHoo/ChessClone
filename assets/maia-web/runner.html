@@ -103,8 +103,15 @@
         }
       };
 
-      if (window.ort) send({ type: 'loaded' });
-      else send({ type: 'error', message: 'The bundled ONNX Runtime Web file could not be loaded.' });
+      if (window.ort) {
+        getSession().then(function () {
+          send({ type: 'loaded' });
+        }).catch(function (error) {
+          send({ type: 'error', message: error && error.message ? error.message : String(error) });
+        });
+      } else {
+        send({ type: 'error', message: 'The bundled ONNX Runtime Web file could not be loaded.' });
+      }
     })();
   </script>
 </body>

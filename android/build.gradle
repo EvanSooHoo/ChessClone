@@ -26,7 +26,7 @@ apply plugin: "com.facebook.react.rootproject"
 
 tasks.register("runPixel10", Exec) {
   group = "application"
-  description = "Install the debug APK and launch Chess Corner on the Pixel 10 AVD"
+  description = "Build and launch Chess Corner on ChessCorner_API34 (Android 14)"
   dependsOn(":app:assembleDebug")
   workingDir rootDir
   commandLine "powershell.exe", "-NoProfile", "-File", file("run-pixel.ps1").absolutePath
